@@ -1,0 +1,19 @@
+# Skill directories tool/release.sh does not ship: one name per line, in the
+# order the reason was decided. Everything else under skills/ is part of the
+# release, unchanged.
+#
+# Written for Claude rather than for an agent in general.
+academy-guide
+brand-guidelines
+claude-api
+
+# Source-available, not open source: the in-file licence forbids distributing
+# the materials or retaining copies outside Anthropic's services, which is
+# what publishing a release tarball does.
+docx
+pdf
+pptx
+xlsx
+
+# No licence file at all — nothing grants redistribution.
+doc-coauthoring

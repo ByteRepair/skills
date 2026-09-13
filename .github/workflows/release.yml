@@ -1,0 +1,28 @@
+# One button for a release: takes a tag, runs tool/release.sh, which does the
+# rest — prune, reword, tag, publish. The script refuses anything it does not
+# expect, so a run that would not have worked locally fails here all the same.
+name: Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Tag to release (vX.Y.Z)"
+        required: true
+        type: string
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Cut the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: tool/release.sh "${{ inputs.tag }}"
