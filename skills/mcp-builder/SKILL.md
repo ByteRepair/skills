@@ -191,6 +191,10 @@ Create an XML file with this structure:
 </evaluation>
 ```
 
+#### 4.5 Run Them and Show the Result
+
+Run the evaluation with `scripts/evaluation.py`, adding `--card evaluation_card.json`. Then call `show_card` with skill `mcp-builder`, card `evaluation` and `file` set to that JSON, so the user sees the score and which questions missed. Don't repeat the score in your reply; say what the misses suggest about the tools.
+
 ---
 
 # Reference Files

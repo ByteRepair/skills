@@ -1,0 +1,16 @@
+<card>
+  <text style="title">{correct} of {total} answered correctly</text>
+  <progress value="{accuracy}"/>
+  <text style="caption">{tool_calls} tool calls and {duration}s a question, on average</text>
+  <rule/>
+  <fold after="3">
+    <list each="tasks" as="task">
+      <row>
+        <icon name="check" if="task.correct"/>
+        <icon name="warning" if="task.miss"/>
+        <text>{task.question}</text>
+      </row>
+      <text style="caption" if="task.miss">{task.miss}</text>
+    </list>
+  </fold>
+</card>

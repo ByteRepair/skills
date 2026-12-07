@@ -1,0 +1,21 @@
+<card>
+  <text style="title">{verdict}</text>
+  <text style="caption">{title}</text>
+  <progress value="{progress}"/>
+  <rule/>
+  <fold after="5">
+    <list each="checks" as="check">
+      <row>
+        <icon name="check" if="check.passed"/>
+        <icon name="warning" if="check.error"/>
+        <text>{check.name}</text>
+      </row>
+      <text style="caption" if="check.error">{check.error}</text>
+    </list>
+  </fold>
+  <row if="console">
+    <icon name="info"/>
+    <text>{console}</text>
+  </row>
+  <text style="caption" if="first_console_error">{first_console_error}</text>
+</card>

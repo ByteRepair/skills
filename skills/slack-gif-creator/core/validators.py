@@ -5,6 +5,7 @@ Validators - Check if GIFs meet Slack's requirements.
 These validators help ensure your GIFs meet Slack's size and dimension constraints.
 """
 
+import json
 from pathlib import Path
 
 
@@ -39,12 +40,15 @@ def validate_gif(
         with Image.open(gif_path) as img:
             width, height = img.size
 
-            # Count frames
+            # Count frames, and the most colours any one frame uses
             frame_count = 0
+            colors = 0
             try:
                 while True:
                     img.seek(frame_count)
                     frame_count += 1
+                    used = img.getcolors(maxcolors=1 << 24)
+                    colors = max(colors, len(used) if used else 0)
             except EOFError:
                 pass
 
@@ -83,6 +87,7 @@ def validate_gif(
         "frame_count": frame_count,
         "duration_seconds": total_duration,
         "fps": fps,
+        "colors": colors,
         "is_emoji": is_emoji,
         "optimal": optimal if is_emoji else None,
     }
@@ -134,3 +139,66 @@ def is_slack_ready(
     """
     passes, _ = validate_gif(gif_path, is_emoji, verbose)
     return passes
+
+
+def write_slack_card(
+    gif_path: str | Path, card_path: str | Path, is_emoji: bool = True
+) -> bool:
+    """
+    Write the GIF's Slack checks as JSON for the skill's slack-check card.
+
+    Args:
+        gif_path: Path to GIF file
+        card_path: Where to write the card's JSON
+        is_emoji: True for emoji GIF, False for message GIF
+
+    Returns:
+        True if every check passes
+    """
+    dim_pass, info = validate_gif(gif_path, is_emoji, verbose=False)
+    if "error" in info:
+        raise ValueError(info["error"])
+
+    fps = info["fps"] or 0
+    checks = [
+        (
+            "Dimensions",
+            f"{info['width']}x{info['height']}",
+            dim_pass,
+            "Emoji should be square, 64 to 128 px"
+            if is_emoji
+            else "Keep the short side 320 to 640 px, at most 2:1",
+        ),
+        (
+            "Size",
+            f"{info['size_kb']:.1f} KB",
+            info["size_mb"] <= 5.0,
+            "Over 5 MB: use fewer frames or colors",
+        ),
+        (
+            "Frame rate",
+            f"{fps:.0f} fps",
+            10 <= fps <= 30,
+            "Use 10 to 30 fps",
+        ),
+        (
+            "Colors",
+            str(info["colors"]),
+            info["colors"] <= 128,
+            "Over 128: fewer colors make a smaller file",
+        ),
+    ]
+    failing = sum(1 for *_, ok, _ in checks if not ok)
+    card = {
+        "verdict": "Ready for Slack"
+        if not failing
+        else f"{failing} of {len(checks)} checks need a look",
+        "file": Path(gif_path).name,
+        "kind": "Emoji" if is_emoji else "Message GIF",
+        "checks": [
+            {"name": name, "value": value, "ok": ok, "problem": "" if ok else problem}
+            for name, value, ok, problem in checks
+        ],
+    }
+    Path(card_path).write_text(json.dumps(card, indent=2))
+    return not failing

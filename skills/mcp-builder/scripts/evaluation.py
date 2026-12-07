@@ -221,8 +221,9 @@ async def run_evaluation(
     eval_path: Path,
     connection: Any,
     model: str = "claude-3-7-sonnet-20250219",
-) -> str:
-    """Run evaluation with MCP server tools."""
+) -> tuple[str, dict[str, Any]]:
+    """Run evaluation with MCP server tools: the Markdown report, and the
+    same result as data for the skill's evaluation card."""
     print("🚀 Starting Evaluation")
 
     client = Anthropic()
@@ -269,7 +270,25 @@ async def run_evaluation(
         for i, (qa_pair, result) in enumerate(zip(qa_pairs, results))
     ])
 
-    return report
+    card = {
+        "correct": correct,
+        "total": len(results),
+        "accuracy": round(accuracy / 100, 3),
+        "tool_calls": round(average_tool_calls, 1),
+        "duration": round(average_duration_s, 1),
+        "tasks": [
+            {
+                "question": qa_pair["question"],
+                "correct": bool(result["score"]),
+                "miss": ""
+                if result["score"]
+                else f"Expected {qa_pair['answer']}, got {result['actual'] or 'no answer'}",
+            }
+            for qa_pair, result in zip(qa_pairs, results)
+        ],
+    }
+
+    return report, card
 
 
 def parse_headers(header_list: list[str]) -> dict[str, str]:
@@ -333,6 +352,7 @@ Examples:
     remote_group.add_argument("-H", "--header", nargs="+", dest="headers", help="HTTP headers in 'Key: Value' format (sse/http only)")
 
     parser.add_argument("-o", "--output", type=Path, help="Output file for evaluation report (default: stdout)")
+    parser.add_argument("--card", type=Path, help="Also write the result as JSON, the data for the skill's evaluation card")
 
     args = parser.parse_args()
 
@@ -360,7 +380,11 @@ Examples:
 
     async with connection:
         print("✅ Connected successfully")
-        report = await run_evaluation(args.eval_file, connection, args.model)
+        report, card = await run_evaluation(args.eval_file, connection, args.model)
+
+        if args.card:
+            args.card.write_text(json.dumps(card, indent=2))
+            print(f"\n✅ Card data saved to {args.card}")
 
         if args.output:
             args.output.write_text(report)
