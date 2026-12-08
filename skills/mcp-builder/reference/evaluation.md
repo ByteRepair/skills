@@ -530,9 +530,8 @@ python scripts/evaluation.py \
 
 ### Show the Result as a Card
 
-`--card` writes the score and each question's result as JSON. Pass that file to
-`show_card` with skill `mcp-builder` and card `evaluation`, and the user sees
-the score, a bar, and which questions missed:
+`--card` also writes the result as JSON, for the `evaluation` card SKILL.md
+shows:
 
 ```bash
 python scripts/evaluation.py \

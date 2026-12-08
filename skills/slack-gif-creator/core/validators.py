@@ -8,6 +8,10 @@ These validators help ensure your GIFs meet Slack's size and dimension constrain
 import json
 from pathlib import Path
 
+MAX_SIZE_MB = 5.0
+FPS_RANGE = (10, 30)
+MAX_COLORS = 128
+
 
 def validate_gif(
     gif_path: str | Path, is_emoji: bool = True, verbose: bool = True
@@ -40,26 +44,22 @@ def validate_gif(
         with Image.open(gif_path) as img:
             width, height = img.size
 
-            # Count frames, and the most colours any one frame uses
+            # Count frames, their total duration, and the most colours one
+            # frame uses: at most 256 in a GIF, plus transparency.
             frame_count = 0
+            duration_ms = 0
             colors = 0
             try:
                 while True:
                     img.seek(frame_count)
                     frame_count += 1
-                    used = img.getcolors(maxcolors=1 << 24)
-                    colors = max(colors, len(used) if used else 0)
+                    duration_ms += img.info.get("duration", 100)
+                    colors = max(colors, len(img.getcolors(maxcolors=257)))
             except EOFError:
                 pass
 
-            # Get duration
-            try:
-                duration_ms = img.info.get("duration", 100)
-                total_duration = (duration_ms * frame_count) / 1000
-                fps = frame_count / total_duration if total_duration > 0 else 0
-            except:
-                total_duration = None
-                fps = None
+            total_duration = duration_ms / 1000
+            fps = frame_count / total_duration if total_duration > 0 else 0
 
     except Exception as e:
         return False, {"error": f"Failed to read GIF: {e}"}
@@ -117,7 +117,7 @@ def validate_gif(
                 f"  Note: {'Emoji should be 128x128' if is_emoji else 'Unusual dimensions for Slack'}"
             )
 
-        if size_mb > 5.0:
+        if size_mb > MAX_SIZE_MB:
             print(f"  Note: Large file size - consider fewer frames/colors")
 
     return dim_pass, results
@@ -159,9 +159,10 @@ def write_slack_card(
     if "error" in info:
         raise ValueError(info["error"])
 
-    fps = info["fps"] or 0
+    fps = round(info["fps"])
+    low, high = FPS_RANGE
     checks = [
-        (
+        _check(
             "Dimensions",
             f"{info['width']}x{info['height']}",
             dim_pass,
@@ -169,36 +170,41 @@ def write_slack_card(
             if is_emoji
             else "Keep the short side 320 to 640 px, at most 2:1",
         ),
-        (
+        _check(
             "Size",
             f"{info['size_kb']:.1f} KB",
-            info["size_mb"] <= 5.0,
-            "Over 5 MB: use fewer frames or colors",
+            info["size_mb"] <= MAX_SIZE_MB,
+            f"Over {MAX_SIZE_MB:g} MB: use fewer frames or colors",
         ),
-        (
+        _check(
             "Frame rate",
-            f"{fps:.0f} fps",
-            10 <= fps <= 30,
-            "Use 10 to 30 fps",
+            f"{fps} fps",
+            low <= fps <= high,
+            f"Use {low} to {high} fps",
         ),
-        (
+        _check(
             "Colors",
             str(info["colors"]),
-            info["colors"] <= 128,
-            "Over 128: fewer colors make a smaller file",
+            info["colors"] <= MAX_COLORS,
+            f"Over {MAX_COLORS}: fewer colors make a smaller file",
         ),
     ]
-    failing = sum(1 for *_, ok, _ in checks if not ok)
+    failing = sum(not check["passed"] for check in checks)
     card = {
-        "verdict": "Ready for Slack"
-        if not failing
-        else f"{failing} of {len(checks)} checks need a look",
+        "verdict": f"{failing} of {len(checks)} checks need a look"
+        if failing
+        else "Ready for Slack",
         "file": Path(gif_path).name,
         "kind": "Emoji" if is_emoji else "Message GIF",
-        "checks": [
-            {"name": name, "value": value, "ok": ok, "problem": "" if ok else problem}
-            for name, value, ok, problem in checks
-        ],
+        "checks": checks,
     }
     Path(card_path).write_text(json.dumps(card, indent=2))
     return not failing
+
+
+def _check(name: str, value: str, passed: bool, problem: str) -> dict:
+    """One row of the card; the problem is only said when the check fails."""
+    check = {"name": name, "value": value, "passed": passed}
+    if not passed:
+        check["problem"] = problem
+    return check

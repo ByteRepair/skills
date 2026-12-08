@@ -17,5 +17,4 @@
     <icon name="info"/>
     <text>{console}</text>
   </row>
-  <text style="caption" if="first_console_error">{first_console_error}</text>
 </card>

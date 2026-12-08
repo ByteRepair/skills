@@ -10,7 +10,7 @@ To test local web applications, write native Python Playwright scripts.
 
 **Helper Scripts Available**:
 - `scripts/with_server.py` - Manages server lifecycle (supports multiple servers)
-- `scripts/test_run.py` - Records checks and console errors as JSON for the `test-run` card
+- `scripts/check_run.py` - Records checks and console errors as JSON for the `test-run` card
 
 **Always run scripts with `--help` first** to see usage. DO NOT read the source until you try running the script first and find that a customized solution is abslutely necessary. These scripts can be very large and thus pollute your context window. They exist to be called directly as black-box scripts rather than ingested into your context window.
 
@@ -65,7 +65,7 @@ with sync_playwright() as p:
 
 ## Showing the Result
 
-When the run checks behaviour the user asked about, record it with `scripts/test_run.py` (its docstring shows how: `TestRun`, `watch(page)`, `with run.check("..."):`, `write("test_run.json")`). Then call `show_card` with skill `webapp-testing`, card `test-run` and `file` set to that JSON. The card shows each check passing or failing with its error, and a count of console errors. Screenshots still go to the user as files.
+When the run checks behaviour the user asked about, record it with `scripts/check_run.py` (`--help` shows how): make a `CheckRun`, `watch(page)`, wrap each check in `with run.check("..."):`, then `write("test_run.json")`. Then call `show_card` with skill `webapp-testing`, card `test-run` and `file` set to that JSON. The card shows each check passing or failing with its error, and a count of console errors. Screenshots still go to the user as files.
 
 ## Reconnaissance-Then-Action Pattern
 

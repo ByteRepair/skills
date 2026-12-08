@@ -138,9 +138,9 @@ After saving a GIF, write its checks for the `slack-check` card and show them:
 ```python
 from core.validators import write_slack_card
 
-write_slack_card('my.gif', 'slack_check.json', is_emoji=True)
+ready = write_slack_card('my.gif', 'slack_check.json', is_emoji=True)
 ```
-Then call `show_card` with skill `slack-gif-creator`, card `slack-check` and `file` set to `slack_check.json`. The card shows dimensions, size, frame rate and colors, each passing or with what to change. Send the GIF itself as a file as usual.
+Then call `show_card` with skill `slack-gif-creator`, card `slack-check` and `file` set to `slack_check.json`. The card shows dimensions, size, frame rate and colors, each passing or with what to change. `ready` says whether all four pass, so this replaces the quick check above. Send the GIF itself as a file as usual.
 
 ### Easing Functions (`core.easing`)
 Smooth motion instead of linear:

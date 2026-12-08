@@ -1,10 +1,10 @@
 """
-Record a Playwright test run as JSON for the skill's test-run card.
+Record a Playwright run's checks as JSON for the skill's test-run card.
 
     import sys; sys.path.insert(0, "scripts")
-    from test_run import TestRun
+    from check_run import CheckRun
 
-    run = TestRun("Checkout flow")
+    run = CheckRun("Checkout flow")
     run.watch(page)                      # counts console errors
     with run.check("Cart shows the item"):
         expect(page.locator(".cart li")).to_have_count(1)
@@ -18,19 +18,22 @@ from contextlib import contextmanager
 from pathlib import Path
 
 
-class TestRun:
+class CheckRun:
     def __init__(self, title: str):
         self.title = title
         self.checks: list[dict] = []
-        self.console_errors: list[str] = []
+        self.console_errors = 0
 
     def watch(self, page) -> None:
         """Count the page's console errors and uncaught exceptions."""
-        page.on(
-            "console",
-            lambda msg: msg.type == "error" and self.console_errors.append(msg.text),
-        )
-        page.on("pageerror", lambda error: self.console_errors.append(str(error)))
+        page.on("console", self._on_console)
+        page.on("pageerror", self._on_page_error)
+
+    def _on_console(self, message) -> None:
+        self.console_errors += message.type == "error"
+
+    def _on_page_error(self, _error) -> None:
+        self.console_errors += 1
 
     @contextmanager
     def check(self, name: str):
@@ -38,30 +41,27 @@ class TestRun:
         try:
             yield
         except Exception as error:  # noqa: BLE001 - any failure fails the check
-            message = str(error).strip().splitlines()
-            self.checks.append(
-                {
-                    "name": name,
-                    "passed": False,
-                    "error": message[0] if message else type(error).__name__,
-                }
-            )
+            lines = str(error).strip().splitlines()
+            reason = lines[0] if lines else type(error).__name__
+            self.checks.append({"name": name, "passed": False, "error": reason})
             print(f"FAIL {name}: {error}")
         else:
-            self.checks.append({"name": name, "passed": True, "error": ""})
+            self.checks.append({"name": name, "passed": True})
             print(f"PASS {name}")
 
     def write(self, path: str | Path) -> None:
-        passed = sum(1 for c in self.checks if c["passed"])
-        errors = len(self.console_errors)
+        passed = sum(check["passed"] for check in self.checks)
         card = {
             "title": self.title,
             "verdict": f"{passed} of {len(self.checks)} checks passed",
             "progress": round(passed / len(self.checks), 3) if self.checks else 0,
-            "console": f"{errors} console error{'s' if errors != 1 else ''}"
-            if errors
-            else "",
-            "first_console_error": self.console_errors[0] if errors else "",
             "checks": self.checks,
         }
+        if self.console_errors:
+            plural = "" if self.console_errors == 1 else "s"
+            card["console"] = f"{self.console_errors} console error{plural}"
         Path(path).write_text(json.dumps(card, indent=2))
+
+
+if __name__ == "__main__":
+    print(__doc__)
