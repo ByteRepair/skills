@@ -77,6 +77,13 @@ if [ ${#text[@]} -gt 0 ]; then
     "${text[@]}"
 fi
 
+# A runner has no git identity; one of the person's own always wins.
+if ! git config user.name >/dev/null; then
+  export GIT_AUTHOR_NAME="github-actions[bot]" GIT_COMMITTER_NAME="github-actions[bot]"
+  export GIT_AUTHOR_EMAIL="41898282+github-actions[bot]@users.noreply.github.com"
+  export GIT_COMMITTER_EMAIL="$GIT_AUTHOR_EMAIL"
+fi
+
 git add -A
 git commit -q -m "Release $tag
 
@@ -106,7 +113,14 @@ git push origin "refs/tags/$tag" >/dev/null 2>&1 || true
 # Counted on the release branch: the summary below runs back on main.
 shipped=$(find skills -mindepth 1 -maxdepth 1 -type d | wc -l | tr -d ' ')
 body="Skills shipped: $shipped. See RELEASE_EXCLUDED for what is left out."
-gh release create "$tag" --title "$tag" --notes "$body"
+# A tag with no release is one the marketplace never serves and a rerun
+# refuses, so a failed publish takes its tag back with it.
+if ! gh release create "$tag" --title "$tag" --notes "$body"; then
+  git push origin ":refs/tags/$tag" >/dev/null 2>&1 || true
+  echo "release: publishing $tag failed; its tag was removed" >&2
+  restore
+  exit 1
+fi
 
 git checkout main >/dev/null
 git branch -D "$stage" >/dev/null
