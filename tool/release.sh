@@ -103,10 +103,12 @@ git tag "$tag"
 git push origin "$tag" >/dev/null
 git push origin "refs/tags/$tag" >/dev/null 2>&1 || true
 
-body="Skills shipped: $(find skills -mindepth 1 -maxdepth 1 -type d | wc -l). See RELEASE_EXCLUDED for what is left out."
+# Counted on the release branch: the summary below runs back on main.
+shipped=$(find skills -mindepth 1 -maxdepth 1 -type d | wc -l | tr -d ' ')
+body="Skills shipped: $shipped. See RELEASE_EXCLUDED for what is left out."
 gh release create "$tag" --title "$tag" --notes "$body"
 
 git checkout main >/dev/null
 git branch -D "$stage" >/dev/null
 trap - ERR
-echo "release: $tag is out ($(find skills -mindepth 1 -maxdepth 1 -type d | wc -l) skills)."
+echo "release: $tag is out ($shipped skills)."
