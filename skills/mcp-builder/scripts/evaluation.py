@@ -17,6 +17,7 @@ from typing import Any
 from anthropic import Anthropic
 
 from connections import create_connection
+from evaluation_card import write_evaluation_card
 
 EVALUATION_PROMPT = """You are an AI assistant with access to tools.
 
@@ -189,7 +190,7 @@ REPORT_HEADER = """
 
 ## Summary
 
-- **Accuracy**: {correct}/{total} ({accuracy:.1%})
+- **Accuracy**: {correct}/{total} ({accuracy:.1f}%)
 - **Average Task Duration**: {average_duration_s:.2f}s
 - **Average Tool Calls per Task**: {average_tool_calls:.2f}
 - **Total Tool Calls**: {total_tool_calls}
@@ -221,8 +222,9 @@ async def run_evaluation(
     eval_path: Path,
     connection: Any,
     model: str = "claude-3-7-sonnet-20250219",
-) -> list[dict[str, Any]]:
-    """Run evaluation with MCP server tools, one result per task."""
+    card: Path | None = None,
+) -> str:
+    """Run evaluation with MCP server tools."""
     print("🚀 Starting Evaluation")
 
     client = Anthropic()
@@ -239,32 +241,29 @@ async def run_evaluation(
         result = await evaluate_single_task(client, model, qa_pair, tools, connection, i)
         results.append(result)
 
-    return results
+    if card:
+        write_evaluation_card(results, card)
 
-
-def summarize(results: list[dict[str, Any]]) -> dict[str, Any]:
-    """The totals the report and the card both show."""
-    total = len(results) or 1
     correct = sum(r["score"] for r in results)
-    return {
-        "correct": correct,
-        "total": len(results),
-        "accuracy": correct / total,
-        "average_duration_s": sum(r["total_duration"] for r in results) / total,
-        "average_tool_calls": sum(r["num_tool_calls"] for r in results) / total,
-        "total_tool_calls": sum(r["num_tool_calls"] for r in results),
-    }
+    accuracy = (correct / len(results)) * 100 if results else 0
+    average_duration_s = sum(r["total_duration"] for r in results) / len(results) if results else 0
+    average_tool_calls = sum(r["num_tool_calls"] for r in results) / len(results) if results else 0
+    total_tool_calls = sum(r["num_tool_calls"] for r in results)
 
-
-def evaluation_report(results: list[dict[str, Any]]) -> str:
-    """The Markdown report."""
-    report = REPORT_HEADER.format(**summarize(results))
+    report = REPORT_HEADER.format(
+        correct=correct,
+        total=len(results),
+        accuracy=accuracy,
+        average_duration_s=average_duration_s,
+        average_tool_calls=average_tool_calls,
+        total_tool_calls=total_tool_calls,
+    )
 
     report += "".join([
         TASK_TEMPLATE.format(
             task_num=i + 1,
-            question=result["question"],
-            expected_answer=result["expected"],
+            question=qa_pair["question"],
+            expected_answer=qa_pair["answer"],
             actual_answer=result["actual"] or "N/A",
             correct_indicator="✅" if result["score"] else "❌",
             total_duration=result["total_duration"],
@@ -272,30 +271,10 @@ def evaluation_report(results: list[dict[str, Any]]) -> str:
             summary=result["summary"] or "N/A",
             feedback=result["feedback"] or "N/A",
         )
-        for i, result in enumerate(results)
+        for i, (qa_pair, result) in enumerate(zip(qa_pairs, results))
     ])
 
     return report
-
-
-def evaluation_card(results: list[dict[str, Any]]) -> dict[str, Any]:
-    """The data for the skill's evaluation card, ui/evaluation.xml."""
-    summary = summarize(results)
-    return {
-        "correct": summary["correct"],
-        "total": summary["total"],
-        "accuracy": round(summary["accuracy"], 3),
-        "tool_calls": round(summary["average_tool_calls"], 1),
-        "duration": round(summary["average_duration_s"], 1),
-        "tasks": [_card_task(result) for result in results],
-    }
-
-
-def _card_task(result: dict[str, Any]) -> dict[str, Any]:
-    task = {"question": result["question"], "correct": bool(result["score"])}
-    if not result["score"]:
-        task["miss"] = f"Expected {result['expected']}, got {result['actual'] or 'no answer'}"
-    return task
 
 
 def parse_headers(header_list: list[str]) -> dict[str, str]:
@@ -359,7 +338,7 @@ Examples:
     remote_group.add_argument("-H", "--header", nargs="+", dest="headers", help="HTTP headers in 'Key: Value' format (sse/http only)")
 
     parser.add_argument("-o", "--output", type=Path, help="Output file for evaluation report (default: stdout)")
-    parser.add_argument("--card", type=Path, help="Also write the result as JSON, the data for the skill's evaluation card")
+    parser.add_argument("--card", type=Path, help="Also write the result as JSON for the skill's evaluation card")
 
     args = parser.parse_args()
 
@@ -387,12 +366,7 @@ Examples:
 
     async with connection:
         print("✅ Connected successfully")
-        results = await run_evaluation(args.eval_file, connection, args.model)
-        report = evaluation_report(results)
-
-        if args.card:
-            args.card.write_text(json.dumps(evaluation_card(results), indent=2))
-            print(f"\n✅ Card data saved to {args.card}")
+        report = await run_evaluation(args.eval_file, connection, args.model, args.card)
 
         if args.output:
             args.output.write_text(report)

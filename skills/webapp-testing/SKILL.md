@@ -2,6 +2,9 @@
 name: webapp-testing
 description: Toolkit for interacting with and testing local web applications using Playwright. Supports verifying frontend functionality, debugging UI behavior, capturing browser screenshots, and viewing browser logs.
 license: Complete terms in LICENSE.txt
+metadata:
+  cards:
+    test-run: '{"title": "Checkout flow", "verdict": "5 of 6 checks passed", "progress": 0.833, "checks": [{"name": "Home page loads", "passed": true}, {"name": "Search finds the blue mug", "passed": true}, {"name": "Add to cart updates the badge", "passed": true}, {"name": "Cart shows the right total", "passed": true}, {"name": "Shipping form accepts a postcode", "passed": true}, {"name": "Order confirmation appears", "passed": false, "error": "Timeout 5000ms exceeded waiting for text=Order confirmed"}], "console": "2 console errors"}'
 ---
 
 # Web Application Testing
@@ -10,7 +13,6 @@ To test local web applications, write native Python Playwright scripts.
 
 **Helper Scripts Available**:
 - `scripts/with_server.py` - Manages server lifecycle (supports multiple servers)
-- `scripts/check_run.py` - Records checks and console errors as JSON for the `test-run` card
 
 **Always run scripts with `--help` first** to see usage. DO NOT read the source until you try running the script first and find that a customized solution is abslutely necessary. These scripts can be very large and thus pollute your context window. They exist to be called directly as black-box scripts rather than ingested into your context window.
 
@@ -63,9 +65,7 @@ with sync_playwright() as p:
     browser.close()
 ```
 
-## Showing the Result
-
-When the run checks behaviour the user asked about, record it with `scripts/check_run.py` (`--help` shows how): make a `CheckRun`, `watch(page)`, wrap each check in `with run.check("..."):`, then `write("test_run.json")`. Then call `show_card` with skill `webapp-testing`, card `test-run` and `file` set to that JSON. The card shows each check passing or failing with its error, and a count of console errors. Screenshots still go to the user as files.
+To show the result as a card, see [cards.md](cards.md).
 
 ## Reconnaissance-Then-Action Pattern
 

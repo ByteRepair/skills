@@ -476,7 +476,7 @@ python scripts/evaluation.py \
 ```
 usage: evaluation.py [-h] [-t {stdio,sse,http}] [-m MODEL] [-c COMMAND]
                      [-a ARGS [ARGS ...]] [-e ENV [ENV ...]] [-u URL]
-                     [-H HEADERS [HEADERS ...]] [-o OUTPUT] [--card CARD]
+                     [-H HEADERS [HEADERS ...]] [-o OUTPUT]
                      eval_file
 
 positional arguments:
@@ -487,7 +487,6 @@ optional arguments:
   -t, --transport       Transport type: stdio, sse, or http (default: stdio)
   -m, --model           Claude model to use (default: claude-3-7-sonnet-20250219)
   -o, --output          Output file for report (default: print to stdout)
-  --card                Also write the result as JSON for the evaluation card
 
 stdio options:
   -c, --command         Command to run MCP server (e.g., python, node)
@@ -525,21 +524,6 @@ python scripts/evaluation.py \
   -c python \
   -a my_server.py \
   -o evaluation_report.md \
-  evaluation.xml
-```
-
-### Show the Result as a Card
-
-`--card` also writes the result as JSON, for the `evaluation` card SKILL.md
-shows:
-
-```bash
-python scripts/evaluation.py \
-  -t stdio \
-  -c python \
-  -a my_server.py \
-  -o evaluation_report.md \
-  --card evaluation_card.json \
   evaluation.xml
 ```
 

@@ -2,6 +2,9 @@
 name: slack-gif-creator
 description: Knowledge and utilities for creating animated GIFs optimized for Slack. Provides constraints, validation tools, and animation concepts. Use when users request animated GIFs for Slack like "make me a GIF of X doing Y for Slack."
 license: Complete terms in LICENSE.txt
+metadata:
+  cards:
+    slack-check: '{"verdict": "1 of 4 checks need a look", "file": "dancing-cat.gif", "kind": "Emoji", "checks": [{"name": "Dimensions", "value": "128x128", "passed": true}, {"name": "Size", "value": "412.3 KB", "passed": true}, {"name": "Frame rate", "value": "12 fps", "passed": true}, {"name": "Colors", "value": "184", "passed": false, "problem": "Over 128: fewer colors make a smaller file"}]}'
 ---
 
 # Slack GIF Creator
@@ -132,15 +135,7 @@ if is_slack_ready('my.gif'):
     print("Ready!")
 ```
 
-### Showing the Checks
-
-After saving a GIF, write its checks for the `slack-check` card and show them:
-```python
-from core.validators import write_slack_card
-
-ready = write_slack_card('my.gif', 'slack_check.json', is_emoji=True)
-```
-Then call `show_card` with skill `slack-gif-creator`, card `slack-check` and `file` set to `slack_check.json`. The card shows dimensions, size, frame rate and colors, each passing or with what to change. `ready` says whether all four pass, so this replaces the quick check above. Send the GIF itself as a file as usual.
+To show the checks as a card, see [cards.md](cards.md).
 
 ### Easing Functions (`core.easing`)
 Smooth motion instead of linear:

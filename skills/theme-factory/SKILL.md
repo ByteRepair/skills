@@ -2,6 +2,9 @@
 name: theme-factory
 description: Toolkit for styling artifacts with a theme. These artifacts can be slides, docs, reportings, HTML landing pages, etc. There are 10 pre-set themes with colors/fonts that you can apply to any artifact that has been creating, or can generate a new theme on-the-fly.
 license: Complete terms in LICENSE.txt
+metadata:
+  cards:
+    theme: '{"name": "Arctic Frost", "summary": "Cool and crisp winter-inspired theme", "colors": [{"name": "Ice Blue", "hex": "#d4e4f7"}, {"name": "Steel Blue", "hex": "#4a6fa5"}, {"name": "Silver", "hex": "#c0c0c0"}, {"name": "Crisp White", "hex": "#fafafa"}], "fonts": {"headers": "DejaVu Sans Bold", "body": "DejaVu Sans"}}'
 ---
 
 
@@ -25,25 +28,7 @@ To apply styling to a slide deck or other artifact:
 3. **Wait for selection**: Get explicit confirmation about the chosen theme
 4. **Apply the theme**: Once a theme has been chosen, apply the selected theme's colors and fonts to the deck/artifact
 
-## Showing a Theme
-
-When a theme is chosen, or a custom one is made for review, show it as a card: call `show_card` with skill `theme-factory`, card `theme` and `data` taken from the theme's file:
-
-```json
-{
-  "name": "Arctic Frost",
-  "summary": "Cool and crisp winter-inspired theme",
-  "colors": [
-    {"name": "Ice Blue", "hex": "#d4e4f7"},
-    {"name": "Steel Blue", "hex": "#4a6fa5"},
-    {"name": "Silver", "hex": "#c0c0c0"},
-    {"name": "Crisp White", "hex": "#fafafa"}
-  ],
-  "fonts": {"headers": "DejaVu Sans Bold", "body": "DejaVu Sans"}
-}
-```
-
-Write each `hex` as `#rrggbb`. The card shows the colours and fonts, so don't list them again in your reply.
+To show a theme as a card, see [cards.md](cards.md).
 
 ## Themes Available
 
