@@ -2,6 +2,9 @@
 name: mcp-builder
 description: Guide for creating high-quality MCP (Model Context Protocol) servers that enable LLMs to interact with external services through well-designed tools. Use when building MCP servers to integrate external APIs or services, whether in Python (FastMCP) or Node/TypeScript (MCP SDK).
 license: Complete terms in LICENSE.txt
+metadata:
+  cards:
+    evaluation: '{"correct": 8, "total": 10, "accuracy": 0.8, "tool_calls": 4.2, "duration": 11.6, "tasks": [{"question": "Which open issue in the payments repository has the most comments?", "correct": true}, {"question": "Who merged the most pull requests into main during March 2025?", "correct": true}, {"question": "What label appears most often on bugs closed in 2024?", "correct": false, "miss": "Expected regression, got bug"}, {"question": "How many releases were tagged between January and June 2024?", "correct": true}, {"question": "Which contributor opened the oldest issue that is still open?", "correct": true}, {"question": "What is the title of the milestone with the most open issues?", "correct": true}, {"question": "Which workflow failed most often on main last quarter?", "correct": false, "miss": "Expected nightly-e2e, got no answer"}, {"question": "How many repositories in the organization are archived?", "correct": true}, {"question": "Which pull request had the longest review time in 2024?", "correct": true}, {"question": "What is the default branch of the docs repository?", "correct": true}]}'
 ---
 
 # MCP Server Development Guide
@@ -190,6 +193,8 @@ Create an XML file with this structure:
 <!-- More qa_pairs... -->
 </evaluation>
 ```
+
+To run them and show the result as a card, see [cards.md](cards.md).
 
 ---
 

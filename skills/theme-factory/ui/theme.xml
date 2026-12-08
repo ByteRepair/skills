@@ -1,0 +1,16 @@
+<card>
+  <text style="title">{name}</text>
+  <text style="caption" if="summary">{summary}</text>
+  <list each="colors" as="color">
+    <row>
+      <svg width="20" height="20" viewBox="0 0 20 20">
+        <rect x="0.5" y="0.5" width="19" height="19" rx="4" fill="{color.hex}" stroke="currentColor" stroke-opacity="0.2"/>
+      </svg>
+      <text>{color.name}</text>
+      <text style="caption">{color.hex}</text>
+    </row>
+  </list>
+  <rule/>
+  <text>Headers in {fonts.headers}</text>
+  <text>Body in {fonts.body}</text>
+</card>

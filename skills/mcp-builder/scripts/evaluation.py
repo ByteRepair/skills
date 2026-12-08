@@ -17,6 +17,7 @@ from typing import Any
 from anthropic import Anthropic
 
 from connections import create_connection
+from evaluation_card import write_evaluation_card
 
 EVALUATION_PROMPT = """You are an AI assistant with access to tools.
 
@@ -221,6 +222,7 @@ async def run_evaluation(
     eval_path: Path,
     connection: Any,
     model: str = "claude-3-7-sonnet-20250219",
+    card: Path | None = None,
 ) -> str:
     """Run evaluation with MCP server tools."""
     print("🚀 Starting Evaluation")
@@ -238,6 +240,9 @@ async def run_evaluation(
         print(f"Processing task {i + 1}/{len(qa_pairs)}")
         result = await evaluate_single_task(client, model, qa_pair, tools, connection, i)
         results.append(result)
+
+    if card:
+        write_evaluation_card(results, card)
 
     correct = sum(r["score"] for r in results)
     accuracy = (correct / len(results)) * 100 if results else 0
@@ -333,6 +338,7 @@ Examples:
     remote_group.add_argument("-H", "--header", nargs="+", dest="headers", help="HTTP headers in 'Key: Value' format (sse/http only)")
 
     parser.add_argument("-o", "--output", type=Path, help="Output file for evaluation report (default: stdout)")
+    parser.add_argument("--card", type=Path, help="Also write the result as JSON for the skill's evaluation card")
 
     args = parser.parse_args()
 
@@ -360,7 +366,7 @@ Examples:
 
     async with connection:
         print("✅ Connected successfully")
-        report = await run_evaluation(args.eval_file, connection, args.model)
+        report = await run_evaluation(args.eval_file, connection, args.model, args.card)
 
         if args.output:
             args.output.write_text(report)

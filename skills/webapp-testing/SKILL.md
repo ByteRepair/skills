@@ -2,6 +2,9 @@
 name: webapp-testing
 description: Toolkit for interacting with and testing local web applications using Playwright. Supports verifying frontend functionality, debugging UI behavior, capturing browser screenshots, and viewing browser logs.
 license: Complete terms in LICENSE.txt
+metadata:
+  cards:
+    test-run: '{"title": "Checkout flow", "verdict": "5 of 6 checks passed", "progress": 0.833, "checks": [{"name": "Home page loads", "passed": true}, {"name": "Search finds the blue mug", "passed": true}, {"name": "Add to cart updates the badge", "passed": true}, {"name": "Cart shows the right total", "passed": true}, {"name": "Shipping form accepts a postcode", "passed": true}, {"name": "Order confirmation appears", "passed": false, "error": "Timeout 5000ms exceeded waiting for text=Order confirmed"}], "console": "2 console errors"}'
 ---
 
 # Web Application Testing
@@ -61,6 +64,8 @@ with sync_playwright() as p:
     # ... your automation logic
     browser.close()
 ```
+
+To show the result as a card, see [cards.md](cards.md).
 
 ## Reconnaissance-Then-Action Pattern
 
